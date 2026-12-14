@@ -105,20 +105,20 @@ function img(f,cb){const r=new FileReader();r.onload=()=>{const i=new Image();i.
 /* ---- Selección y estudio ---- */
 const pickN=d=>d.pairs.filter(p=>valid(p)&&p.on!==false).length;
 function pick(){const d=gd(V.id);A.innerHTML=`<header><button class="ic" data-a="home" aria-label="Volver">←</button><h1 style="font-size:20px">${esc(d.a)} → ${esc(d.b)}</h1><span></span></header>
-<p class="mu">Elige qué cards estudiar.</p><div class="r"><button class="btn" data-a="all">Todas</button><button class="btn" data-a="none">Ninguna</button><button class="btn" data-a="fail">Solo las que fallé</button></div>
+<p class="mu">Elige qué cards estudiar.</p><div class="r"><button class="btn" data-a="all">Todas</button><button class="btn" data-a="none">Ninguna</button><button class="btn" data-a="fail">Solo las que fallé</button><button class="btn" data-a="last">Última selección</button></div>
 <div class="pl" id="pl">${d.pairs.map((p,i)=>valid(p)?`<label class="row"><input type="checkbox" data-c="pk" data-i="${i}" ${p.on!==false?'checked':''}><span class="cell">${show(p.a)}</span><span class="cell">${show(p.b)}</span>${p.last==='ko'?'<span class="kob">falló</span>':''}</label>`:'').join('')||'<p class="mu" style="padding:8px">Este deck no tiene pares completos. Edítalo para agregarlos.</p>'}</div>
-<button class="btn pri" id="gob" data-a="go"></button>`;pc()}
-function pc(){const d=gd(V.id),n=pickN(d),b=$('#gob');b.textContent=`Empezar con ${n} card${n===1?'':'s'}`;b.disabled=!n;if(!n)b.style.opacity=.4}
+<button class="btn pri" id="gob" data-a="go"></button><button class="btn pri" id="gob2" data-a="goinf"></button>`;pc()}
+function pc(){const d=gd(V.id),n=pickN(d),b=$('#gob'),c=$('#gob2');b.textContent=`Modo normal · ${n} card${n===1?'':'s'}`;c.textContent='Modo infinito ∞';b.disabled=c.disabled=!n}
 const mkRound=(l,d)=>l.map(p=>({p,dir:d.dir==='rand'?(Math.random()<.5?'ab':'ba'):(d.dir||'ab')}));
-function startS(){const d=gd(V.id);save();let c=d.pairs.filter(p=>valid(p)&&p.on!==false);const o=d.order==='app'||!d.order?S.cfg.order:d.order;
- c=o==='shuf'?shuf(c):o==='rev'?[...c].reverse():c;T={d,r:mkRound(c,d),i:0,rn:1,k:[],u:[],h:[],rv:false,flip:false};go('study')}
+function startS(inf){const d=gd(V.id);let c=d.pairs.filter(p=>valid(p)&&p.on!==false);d.lastSel=c.map(p=>p.id);save();const o=d.order==='app'||!d.order?S.cfg.order:d.order;
+ const base=c;c=inf||o==='shuf'?shuf(c):o==='rev'?[...c].reverse():c;T={d,r:mkRound(c,d),i:0,rn:1,k:[],u:[],h:[],rv:false,flip:false,inf:!!inf,base,lap:1,seen:0};go('study')}
 function study(){const c=T.r[T.i],d=T.d,ab=(c.dir==='ab')!==T.flip,h=ab?c.p.a:c.p.b,r=ab?c.p.b:c.p.a,hn=ab?d.a:d.b,rn=ab?d.b:d.a;
- A.innerHTML=`<header><button class="ic" data-a="quit" aria-label="Salir">✕</button><span class="mu">Ronda ${T.rn} · ${T.i+1} / ${T.r.length}</span><button class="ic" data-a="undo" aria-label="Deshacer" ${T.h.length?'':'disabled'}>↶</button></header>
+ A.innerHTML=`<header><button class="ic" data-a="quit" aria-label="Salir">✕</button><span class="mu">${T.inf?'∞ Vuelta '+T.lap:'Ronda '+T.rn} · ${T.i+1} / ${T.r.length}</span>${T.inf?'<span></span>':`<button class="ic" data-a="undo" aria-label="Deshacer" ${T.h.length?'':'disabled'}>↶</button>`}</header>
 <div class="bar"><i style="width:${T.i/T.r.length*100}%"></i></div>
 <div class="stage" id="stage"><div class="box"><small>${esc(hn)}</small><div class="big">${show(h)}</div></div>
 <button class="ic flip" data-a="flip" aria-label="Invertir hint y resultado">⇄</button>
 <div class="box ${T.rv?'':'hid'}" data-a="reveal"><small>${esc(rn)}</small><div class="big">${T.rv?show(r):'Toca para ver el resultado'}</div></div></div>
-<div class="btns"><button class="btn ko" data-a="ko">No sé</button><button class="btn ok" data-a="ok">Sé</button></div><p class="mu" style="text-align:center">También puedes deslizar: derecha = sé, izquierda = no sé.</p>`}
+${T.inf?'<button class="btn pri" data-a="nxt">Siguiente</button><p class="mu" style="text-align:center">Desliza o usa la flecha → para pasar a la siguiente. Toca ✕ para terminar el modo infinito.</p>':`<div class="btns"><button class="btn ko" data-a="ko">No sé</button><button class="btn ok" data-a="ok">Sé</button></div><p class="mu" style="text-align:center">También puedes deslizar: derecha = sé, izquierda = no sé.</p>`}`}
 function mark(k){const c=T.r[T.i],p=c.p,cnt=T.rn===1,prev=p.last;
  if(cnt){k?p.ok=(p.ok||0)+1:p.ko=(p.ko||0)+1;p.last=k?'ok':'ko'}
  T.h.push({c,k,cnt,prev});(k?T.k:T.u).push(p);T.i++;T.rv=false;
@@ -126,6 +126,8 @@ function mark(k){const c=T.r[T.i],p=c.p,cnt=T.rn===1,prev=p.last;
  if(T.rn===1){(T.d.sessions=T.d.sessions||[]).push({t:Date.now(),n:T.r.length,ok:T.k.length});T.d.last=Date.now()}
  save();go('sum')}
 function undo(){const h=T.h.pop();if(!h)return;T.i--;T.rv=false;const p=h.c.p;if(h.cnt){h.k?p.ok--:p.ko--;p.last=h.prev}(h.k?T.k:T.u).pop();study()}
+function lap(){const prev=T.r.map(x=>x.p),n=prev.length;let c=shuf(T.base);for(let k=0;k<40&&n>1;k++){c=shuf(T.base);const same=c.every((p,i)=>p===prev[i]);if(c[0]!==prev[n-1]&&(n<3||!same))break}T.lap++;T.i=0;T.r=mkRound(c,T.d)}
+function nxt(){T.seen++;T.i++;T.rv=false;if(T.i>=T.r.length)lap();study()}
 function sum(){const y=T.u.length,n=T.r.length;A.innerHTML=`<header><h1>${y?'Fin de la ronda '+T.rn:'¡Completado!'}</h1></header>
 <div class="card"><div class="sc">${T.k.length} / ${n}</div><p style="text-align:center">Sabías ${T.k.length}${y?` y te ${y===1?'faltó 1':'faltaron '+y}`:', no te faltó ninguna'}.</p></div>
 ${y?`<button class="btn pri" data-a="rev">${y===1?'Repasar la que no sabía':`Repasar las ${y} que no sabía`}</button>`:'<button class="btn pri" data-a="again">Estudiar de nuevo</button>'}<button class="btn" style="width:100%;margin-top:10px" data-a="home">Terminar</button>`}
@@ -168,11 +170,11 @@ function act(a,i,t,e){const d=i&&gd(i);switch(a){
  case 'delD':t.textContent='¿Seguro? Toca de nuevo para eliminar';t.dataset.a='delD2';break;
  case 'delD2':S.decks=S.decks.filter(k=>k.id!==E.id);save();go('home');break;
  case 'all':case 'none':case 'fail':{const dk=gd(V.id);dk.pairs.forEach(p=>p.on=a==='all'?true:a==='none'?false:p.last==='ko');pick();break}
- case 'go':startS();break;
+ case 'go':startS();break;case 'goinf':startS(true);break;case 'nxt':nxt();break;case 'last':{const dk=gd(V.id);if(!dk.lastSel)return toast('Todavía no hay una selección anterior en este deck.');dk.pairs.forEach(p=>p.on=dk.lastSel.includes(p.id));pick();break}
  case 'reveal':if(!T.rv){T.rv=true;study()}break;
  case 'flip':T.flip=!T.flip;study();break;
  case 'ok':mark(true);break;case 'ko':mark(false);break;case 'undo':undo();break;
- case 'quit':save();go('home');break;
+ case 'quit':save();go('home');if(T.inf)toast(`Modo infinito terminado: viste ${T.seen} cards.`);break;
  case 'rev':T.r=mkRound(shuf(T.u),T.d);T.rn++;T.i=0;T.k=[];T.u=[];T.h=[];T.rv=false;go('study');break;
  case 'again':startS();break;
  case 'exp':case 'expall':{const o={v:1,decks:a==='exp'?[d]:S.decks};modal(`<h2>Exportar</h2><p class="mu">Copia este texto y guárdalo. Para restaurarlo usa Importar.</p><textarea class="in" id="xt" rows="8" readonly>${esc(JSON.stringify(o))}</textarea><div class="r"><button class="btn" data-a="copy">Copiar</button><button class="btn pri" style="width:auto;margin:0" data-a="mcl">Cerrar</button></div>`);$('#xt').select();break}
@@ -192,7 +194,7 @@ document.addEventListener('change',e=>{const t=e.target,c=t.dataset.c;
  else if(t.id==='mf'&&t.files[0])img(t.files[0],u=>{M.v=u;cellModal()})});
 let px=0;
 document.addEventListener('pointerdown',e=>{px=e.clientX});
-document.addEventListener('pointerup',e=>{if(V.n==='study'&&e.target.closest('#stage')){const dx=e.clientX-px;if(Math.abs(dx)>80)mark(dx>0)}});
-document.addEventListener('keydown',e=>{if(V.n==='study'&&!$('#modal').innerHTML){if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!T.rv){T.rv=true;study()}}else if(e.key==='ArrowRight')mark(true);else if(e.key==='ArrowLeft')mark(false)}});
+document.addEventListener('pointerup',e=>{if(V.n==='study'&&e.target.closest('#stage')){const dx=e.clientX-px;if(Math.abs(dx)>80){if(T.inf)nxt();else mark(dx>0)}}});
+document.addEventListener('keydown',e=>{if(V.n==='study'&&!$('#modal').innerHTML){if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!T.rv){T.rv=true;study()}}else if(e.key==='ArrowRight'){if(T.inf)nxt();else mark(true)}else if(e.key==='ArrowLeft'&&!T.inf)mark(false)}});
 render();
 </script></body></html>
